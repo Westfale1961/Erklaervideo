@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erklärvideos zum Mitgliederbereich – TSV Simmozheim 1906 e.V.</title>
+<style>
+  body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#fff;color:#1c2530}
+  .box{max-width:960px;margin:0 auto;padding:8px}
+  nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  button{border:2px solid #1F4E9B;background:#fff;color:#1F4E9B;border-radius:8px;padding:8px 14px;font:600 15px inherit;font-family:inherit;cursor:pointer}
+  button[aria-pressed="true"]{background:#1F4E9B;color:#fff}
+  video{display:block;width:100%;aspect-ratio:16/9;background:#0c1e3b;border-radius:8px}
+  p{margin:8px 0 0;font-size:14px;color:#646e7a}
+  .player{position:relative}
+  #over{position:absolute;right:2%;bottom:22%;background:#1F4E9B;color:#fff;border-color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  #over.ende{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px;padding:14px 22px}
+  #jumpbar{margin-top:8px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="box">
+  <nav aria-label="Video auswählen">
+    <button data-v="komplett">Alles in einem</button>
+    <button data-v="antrag">1. Aufnahmeantrag</button>
+    <button data-v="zugang">2. Zugang und Anmeldung</button>
+    <button data-v="passwort">3. Passwort vergessen</button>
+  </nav>
+  <div class="player">
+    <video id="v" controls playsinline preload="metadata"></video>
+    <button id="over" class="jump" type="button" hidden>&#8618; Zu Schritt 10 springen</button>
+  </div>
+  <div id="jumpbar"><button class="jump" type="button">&#8618; Zu Schritt 10: Passwort festlegen</button></div>
+  <p>Videos ohne Ton, mit Untertiteln. Die Bildschirme sind schematisch dargestellt.</p>
+</div>
+<script>
+const files={komplett:'anmeldung-komplett',antrag:'teil1-aufnahmeantrag',zugang:'teil2-zugang-anmelden',passwort:'teil3-passwort-vergessen'};
+const v=document.getElementById('v'),buttons=document.querySelectorAll('nav button');
+const over=document.getElementById('over'),jumpbar=document.getElementById('jumpbar');
+// Startzeit von Schritt 10 in Sekunden, je Video
+const step10={komplett:74,zugang:14,passwort:35};
+// Ab dieser Sekunde erscheint die Sprungmarke im Bild
+const showFrom={komplett:156};
+let current='komplett';
+function jump(){
+  const t=step10[current];
+  const go=()=>{v.currentTime=t;v.play();over.hidden=true;};
+  if(v.readyState>0)go();else{v.addEventListener('loadedmetadata',go,{once:true});v.load();}
+}
+function update(){
+  const has=current in step10;
+  const late=current in showFrom&&v.currentTime>=showFrom[current];
+  over.hidden=!(has&&(v.ended||late));
+  over.classList.toggle('ende',v.ended);
+}
+document.querySelectorAll('.jump').forEach(b=>b.onclick=jump);
+['timeupdate','ended','seeked','play','emptied'].forEach(e=>v.addEventListener(e,update));
+const params=new URLSearchParams(location.search);
+function show(k){
+  if(!files[k])k='komplett';
+  current=k;over.hidden=true;jumpbar.hidden=!(k in step10);
+  v.poster=files[k]+'.jpg';v.src=files[k]+'.mp4';
+  buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));
+}
+buttons.forEach(b=>b.onclick=()=>show(b.dataset.v));
+if(params.has('nur'))document.querySelector('nav').hidden=true;
+show(params.get('v'));
+</script>
+</body>
+</html>
